@@ -1,93 +1,91 @@
-package com.mytok.app.ui.navigation
+package com.mytok.app.ui.screens
 
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import com.mytok.app.ui.screens.CatalogueScreen
-import com.mytok.app.ui.screens.DetailFormationScreen
-import com.mytok.app.ui.screens.HomeScreen
-import com.mytok.app.ui.screens.LessonPlayerScreen
-import com.mytok.app.ui.screens.ProfileScreen
-import com.mytok.app.ui.screens.QuizScreen
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
-fun AppNavHost() {
-    val navController = rememberNavController()
-    val backStack by navController.currentBackStackEntryAsState()
-    val current = backStack?.destination?.route ?: "home"
-    val tabs = listOf(
-        Triple("home", "Accueil", Icons.Filled.Home),
-        Triple("catalogue", "Formations", Icons.Filled.School),
-        Triple("profil", "Profil", Icons.Filled.Person)
-    )
+fun ProfileScreen(onLogout: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    val scrollState = rememberScrollState()
 
-    Scaffold(
-        containerColor = Color(0xFF08080C),
-        bottomBar = {
-            NavigationBar(containerColor = Color(0xFF0C0C16)) {
-                tabs.forEach { (route, label, icon) ->
-                    NavigationBarItem(
-                        selected = current == route,
-                        onClick = {
-                            navController.navigate(route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Color(0xFF00FFF5),
-                            selectedTextColor = Color(0xFF00FFF5),
-                            indicatorColor = Color(0x339D00FF),
-                            unselectedIconColor = Color(0xFF959EB8),
-                            unselectedTextColor = Color(0xFF959EB8)
-                        )
-                    )
-                }
-            }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(scrollState),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.AccountCircle,
+            contentDescription = null,
+            modifier = Modifier.size(96.dp),
+            tint = Color(0xFF00FFF5)
+        )
+        
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        Text(
+            text = "Apprenant SIA",
+            style = MaterialTheme.typography.headlineMedium,
+            color = Color.White
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Text(
+            text = "À propos de MyToK Academy",
+            style = MaterialTheme.typography.titleMedium,
+            color = Color(0xFF9D00FF),
+            modifier = Modifier.align(Alignment.Start)
+        )
+        
+        Text(
+            text = "MyToK Academy traite vos données de progression pour personnaliser votre parcours d'ingénierie IA. Aucune donnée n'est partagée sans votre accord.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFFE0E0E0),
+            modifier = Modifier.padding(top = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        OutlinedButton(
+            onClick = { uriHandler.openUri("https://mytok-webapp-ai.com/privacy") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .sizeIn(minHeight = 48.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF00FFF5))
+        ) {
+            Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Politique de confidentialité")
         }
-    ) { padding ->
-        NavHost(navController = navController, startDestination = "home", modifier = Modifier.padding(padding)) {
-            composable("home") { HomeScreen() }
-            composable("catalogue") {
-                CatalogueScreen(onNavigateToDetail = { id -> navController.navigate("detail/$id") })
-            }
-            composable("detail/{formationId}") { entry ->
-                DetailFormationScreen(
-                    formationId = entry.arguments?.getString("formationId") ?: "",
-                    onBack = { navController.popBackStack() },
-                    onStartLesson = { lessonId -> navController.navigate("player/$lessonId") }
-                )
-            }
-            composable("player/{lessonId}") { entry ->
-                LessonPlayerScreen(
-                    lessonId = entry.arguments?.getString("lessonId") ?: "",
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-            composable("quiz/{moduleId}") { entry ->
-                QuizScreen(navController = navController, moduleId = entry.arguments?.getString("moduleId") ?: "")
-            }
-            composable("profil") { ProfileScreen() }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(
+            onClick = { onLogout() },
+            modifier = Modifier
+                .fillMaxWidth()
+                .sizeIn(minHeight = 48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF00FF))
+        ) {
+            Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Supprimer mon compte", fontWeight = FontWeight.Bold)
         }
     }
 }

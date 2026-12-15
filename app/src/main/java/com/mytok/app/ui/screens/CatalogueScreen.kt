@@ -1,1 +1,72 @@
-package com.mytok.app.ui.screens; import androidx.compose.foundation.background; import androidx.compose.foundation.layout.*; import androidx.compose.foundation.lazy.grid.*; import androidx.compose.foundation.shape.RoundedCornerShape; import androidx.compose.material.icons.Icons; import androidx.compose.material.icons.rounded.FilterList; import androidx.compose.material.icons.rounded.Search; import androidx.compose.material3.*; import androidx.compose.runtime.*; import androidx.compose.ui.Alignment; import androidx.compose.ui.Modifier; import androidx.compose.ui.graphics.Brush; import androidx.compose.ui.graphics.Color; import androidx.compose.ui.text.font.FontWeight; import androidx.compose.ui.unit.dp; import androidx.compose.ui.unit.sp; import com.mytok.app.ui.theme.AppTheme; @Composable fun CatalogueScreen(onNavigateToDetail: (String) -> Unit) { var searchQuery by remember { mutableStateOf("") }; val formations = listOf("Fondamentaux SIA", "Architecture NEXA", "Code PRO IA", "Deep Learning", "DevOps IA", "Securité SIA"); Column(modifier = Modifier.fillMaxSize().background(Color(0xFF08080c)).padding(16.dp)) { Row(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, modifier = Modifier.weight(1f), placeholder = { Text("Rechercher...", color = Color.Gray) }, leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Color(0xFF00fff5)) }, colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF9d00ff), unfocusedBorderColor = Color.DarkGray, focusedTextColor = Color.White)) IconButton(onClick = {}, modifier = Modifier.background(Color(0xFF121224), RoundedCornerShape(8.dp))) { Icon(Icons.Rounded.FilterList, null, tint = Color(0xFFff00ff)) } } LazyVerticalGrid(columns = GridCells.Fixed(2), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) { items(formations) { name -> FormationCard(name = name, onClick = { onNavigateToDetail(name) }) } } } } @Composable fun FormationCard(name: String, onClick: () -> Unit) { Card(onClick = onClick, modifier = Modifier.fillMaxWidth().height(140.dp), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0c0c16))) { Box(modifier = Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.BottomStart) { Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xFF05050a))))) Text(name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) } } }
+package com.mytok.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.mytok.app.ui.theme.AppTheme
+import kotlinx.coroutines.delay
+
+data class Course(val id: String, val title: String, val level: String, val imageUrl: String)
+
+@Composable
+fun CatalogueScreen(onCourseClick: (String) -> Unit) {
+    var isLoading by remember { mutableStateOf(true) }
+    val courses = listOf(
+        Course("1", "NEXA 2.2 ELITE", "Expert", "https://images.unsplash.com/photo-1677442136019-21780ecad995"),
+        Course("2", "IA Débutant", "Débutant", "https://images.unsplash.com/photo-1677442135703-17da315658d1"),
+        Course("3", "SIA Pro Code", "Expert", "https://images.unsplash.com/photo-1677442136019-21780ecad995")
+    )
+
+    LaunchedEffect(Unit) {
+        delay(1500)
+        isLoading = false
+    }
+
+    Scaffold(containerColor = Color(0xFF08080c)) {
+        if (isLoading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Color(0xFF00fff5))
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier.padding(it)
+            ) {
+                items(courses) { course ->
+                    Card(
+                        modifier = Modifier.padding(8.dp).fillMaxWidth().sizeIn(minHeight = 180.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF16162a)),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            AsyncImage(
+                                model = course.imageUrl,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(12.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(text = course.title, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(text = course.level, color = Color(0xFFb3b8d0), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

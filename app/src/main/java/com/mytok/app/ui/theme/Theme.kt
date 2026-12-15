@@ -1,29 +1,29 @@
-package com.mytok.app.ui.theme
+package com.mytok.app.player
 
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF00fff5),
-    onPrimary = Color(0xFF08080c),
-    secondary = Color(0xFFff00ff),
-    onSecondary = Color(0xFFFFFFFF),
-    tertiary = Color(0xFF9d00ff),
-    onTertiary = Color(0xFFFFFFFF),
-    background = Color(0xFF08080c),
-    onBackground = Color(0xFFf0f4ff),
-    surface = Color(0xFF0c0c16),
-    onSurface = Color(0xFFf0f4ff),
-    error = Color(0xFFFF5252),
-    onError = Color(0xFFFFFFFF)
-)
+import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.exoplayer.ExoPlayer
 
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = DarkColors,
-        content = content
-    )
+fun LessonPlayer(player: ExoPlayer) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                player.pause()
+            } else if (event == Lifecycle.Event.ON_RESUME) {
+                player.play()
+            }
+        }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            player.release()
+        }
+    }
 }
