@@ -1,68 +1,57 @@
 package com.mytok.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.mytok.app.ui.theme.AppTheme
-import kotlinx.coroutines.delay
-
-data class Course(val id: String, val title: String, val level: String, val imageUrl: String)
+import android.net.ConnectivityManager
+import android.content.Context
 
 @Composable
-fun CatalogueScreen(onCourseClick: (String) -> Unit) {
+fun CatalogueScreen() {
+    val context = LocalContext.current
     var isLoading by remember { mutableStateOf(true) }
-    val courses = listOf(
-        Course("1", "NEXA 2.2 ELITE", "Expert", "https://images.unsplash.com/photo-1677442136019-21780ecad995"),
-        Course("2", "IA Débutant", "Débutant", "https://images.unsplash.com/photo-1677442135703-17da315658d1"),
-        Course("3", "SIA Pro Code", "Expert", "https://images.unsplash.com/photo-1677442136019-21780ecad995")
-    )
+    var isOnline by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) {
-        delay(1500)
+    fun checkConnectivity() {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        isOnline = cm.activeNetworkInfo?.isConnected == true
         isLoading = false
     }
 
-    Scaffold(containerColor = Color(0xFF08080c)) {
-        if (isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFF00fff5))
-            }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                contentPadding = PaddingValues(16.dp),
-                modifier = Modifier.padding(it)
-            ) {
-                items(courses) { course ->
-                    Card(
-                        modifier = Modifier.padding(8.dp).fillMaxWidth().sizeIn(minHeight = 180.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF16162a)),
-                        shape = RoundedCornerShape(18.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            AsyncImage(
-                                model = course.imageUrl,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(12.dp)),
-                                contentScale = ContentScale.Crop
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(text = course.title, color = Color.White, fontWeight = FontWeight.Bold)
-                            Text(text = course.level, color = Color(0xFFb3b8d0), fontSize = 12.sp)
+    LaunchedEffect(Unit) { checkConnectivity() }
+
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) {
+        Box(modifier = Modifier.fillMaxSize().padding(it)) {
+            if (!isOnline) {
+                Column(modifier = Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(Icons.Rounded.Warning, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.error)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Connexion perdue", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(onClick = { isLoading = true; checkConnectivity() }, modifier = Modifier.minimumInteractiveComponentSize().sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
+                        Text("Réessayer")
+                    }
+                }
+            } else if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            } else {
+                LazyVerticalGrid(columns = GridCells.Fixed(2), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    items(listOf("Débutant SIA", "Intermédiaire SIA", "Expert SIA")) {
+                        Card(modifier = Modifier.fillMaxWidth().height(120.dp)) {
+                            Box(modifier = Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomStart) {
+                                Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }

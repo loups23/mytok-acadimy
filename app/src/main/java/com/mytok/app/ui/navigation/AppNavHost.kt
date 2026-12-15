@@ -1,91 +1,67 @@
-package com.mytok.app.ui.screens
+package com.mytok.app.ui.navigation
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryBooks
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.mytok.app.ui.screens.CatalogueScreen
+import com.mytok.app.ui.screens.HomeScreen
+import com.mytok.app.ui.screens.ProfileScreen
 
 @Composable
-fun ProfileScreen(onLogout: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
-    val scrollState = rememberScrollState()
+fun AppNavHost() {
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.AccountCircle,
-            contentDescription = null,
-            modifier = Modifier.size(96.dp),
-            tint = Color(0xFF00FFF5)
-        )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        Text(
-            text = "Apprenant SIA",
-            style = MaterialTheme.typography.headlineMedium,
-            color = Color.White
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Text(
-            text = "À propos de MyToK Academy",
-            style = MaterialTheme.typography.titleMedium,
-            color = Color(0xFF9D00FF),
-            modifier = Modifier.align(Alignment.Start)
-        )
-        
-        Text(
-            text = "MyToK Academy traite vos données de progression pour personnaliser votre parcours d'ingénierie IA. Aucune donnée n'est partagée sans votre accord.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFFE0E0E0),
-            modifier = Modifier.padding(top = 8.dp)
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        OutlinedButton(
-            onClick = { uriHandler.openUri("https://mytok-webapp-ai.com/privacy") },
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minHeight = 48.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF00FFF5))
-        ) {
-            Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Politique de confidentialité")
+    Scaffold(
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+                val screens = listOf("home", "catalogue", "profile")
+                screens.forEach { route ->
+                    NavigationBarItem(
+                        icon = { 
+                            val icon = when(route) {
+                                "home" -> Icons.Rounded.Home
+                                "catalogue" -> Icons.Rounded.LibraryBooks
+                                else -> Icons.Rounded.AccountCircle
+                            }
+                            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                        },
+                        selected = currentRoute == route,
+                        onClick = {
+                            navController.navigate(route) {
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        modifier = Modifier.size(48.dp).minimumInteractiveComponentSize()
+                    )
+                }
+            }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Button(
-            onClick = { onLogout() },
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minHeight = 48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF00FF))
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = "home",
+            modifier = Modifier.padding(innerPadding)
         ) {
-            Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Supprimer mon compte", fontWeight = FontWeight.Bold)
+            composable("home") { HomeScreen() }
+            composable("catalogue") { CatalogueScreen() }
+            composable("profile") { ProfileScreen() }
         }
     }
 }
