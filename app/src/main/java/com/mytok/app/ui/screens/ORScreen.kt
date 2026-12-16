@@ -1,70 +1,101 @@
 package com.mytok.app.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
 import com.mytok.app.data.AppViewModel
-import com.mytok.app.ui.theme.AppTheme
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.mytok.app.ui.components.NeonButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ORScreen(viewModel: AppViewModel = viewModel(), onNavigateBack: () -> Unit) {
-    var selectedParts by remember { mutableStateOf(listOf<Pair<String, Double>>()) }
-    var laborHours by remember { mutableStateOf(0.0) }
-    val hourlyRate = 85.0
-    val partsTotal = selectedParts.sumOf { it.second }
-    val laborTotal = laborHours * hourlyRate
-    val grandTotal = partsTotal + laborTotal
+fun ORScreen(navController: NavController, viewModel: AppViewModel) {
+    var vin by remember { mutableStateOf("") }
+    var mileage by remember { mutableStateOf("") }
+    var laborHours by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
 
     Scaffold(
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
         topBar = {
             TopAppBar(
-                title = { Text("Nouvel Ordre de Réparation", fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.Rounded.ArrowBack, null) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                title = { Text("Créer OR") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }, modifier = Modifier.size(48.dp)) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Retour")
+                    }
+                }
             )
         }
     ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding).padding(16.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Text("Détails des Travaux", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            OutlinedTextField(
+                value = vin,
+                onValueChange = { vin = it },
+                label = { Text("Numéro VIN") },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                singleLine = true
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedTextField(
+                value = mileage,
+                onValueChange = { mileage = it },
+                label = { Text("Kilométrage") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                singleLine = true
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedTextField(
+                value = laborHours,
+                onValueChange = { laborHours = it },
+                label = { Text("Heures Main-d'œuvre") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                singleLine = true
+            )
+            
+            if (error != null) {
+                Text(text = error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp))
             }
-            items(selectedParts) { part ->
-                Row(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium).padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(part.first)
-                    Text("${part.second} €", fontWeight = FontWeight.Bold)
-                }
-            }
-            item {
-                Button(onClick = { selectedParts = selectedParts + ("Filtre Huile" to 25.0) }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Rounded.Add, null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Ajouter Pièce")
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(value = laborHours.toString(), onValueChange = { laborHours = it.toDoubleOrNull() ?: 0.0 }, label = { Text("Heures de Main-d'œuvre") }, modifier = Modifier.fillMaxWidth())
-            }
-            item {
-                Spacer(modifier = Modifier.height(24.dp))
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Total HT: ${String.format("%.2f", grandTotal)} €", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+
+            Spacer(modifier = Modifier.height(24.dp))
+            
+            if (isLoading) {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            } else {
+                NeonButton(
+                    text = "Sauvegarder l'OR",
+                    icon = Icons.Rounded.Save,
+                    onClick = {
+                        if (vin.isBlank() || mileage.isBlank()) {
+                            error = "Veuillez remplir les champs obligatoires"
+                        } else {
+                            isLoading = true
+                            // Simulation d'ajout
+                            viewModel.addOrdreReparation(vin, mileage.toIntOrNull() ?: 0)
+                            navController.popBackStack()
+                        }
                     }
-                }
+                )
             }
         }
     }

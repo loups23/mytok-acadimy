@@ -1,61 +1,96 @@
 package com.mytok.app.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.mytok.app.data.ChecklistPoint
 import com.mytok.app.ui.components.GlassCard
-import com.mytok.app.ui.components.NeonButton
-
-data class CheckItem(val id: Int, val label: String, var isChecked: Boolean = false, var requiresAttention: Boolean = false)
 
 @Composable
-fun ChecklistScreen(onNavigateBack: () -> Unit) {
-    val items = remember { mutableStateListOf(
-        CheckItem(1, "Freins avant"),
-        CheckItem(2, "Freins arrière"),
-        CheckItem(3, "Pneus AV gauche"),
-        CheckItem(4, "Pneus AV droite"),
-        CheckItem(5, "Pneus AR gauche"),
-        CheckItem(6, "Pneus AR droite"),
-        CheckItem(7, "Niveau huile moteur"),
-        CheckItem(8, "Niveau liquide refroidissement"),
-        CheckItem(9, "Éclairage complet")
-    ) }
+fun ChecklistScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    var points by remember { mutableStateOf(listOf(
+        ChecklistPoint("Freins", false),
+        ChecklistPoint("Pneus", false),
+        ChecklistPoint("Niveaux", false),
+        ChecklistPoint("Éclairage", false)
+    )) }
 
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Checklist Multicontrôle", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Spacer(modifier = Modifier.height(16.dp))
+    var showRationale by remember { mutableStateOf(false) }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) {
+            // Action de scan camera ici
+        }
+    }
 
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            items(items) { item ->
-                GlassCard(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Checkbox(checked = item.isChecked, onCheckedChange = { item.isChecked = it })
-                        Text(item.label, modifier = Modifier.weight(1f), color = Color.White)
-                        IconButton(onClick = { item.requiresAttention = !item.requiresAttention }) {
-                            Icon(
-                                imageVector = if (item.requiresAttention) Icons.Rounded.Warning else Icons.Rounded.CheckCircle,
-                                contentDescription = null,
-                                tint = if (item.requiresAttention) Color(0xFFFF3366) else Color(0xFF00FF88)
-                            )
+    Scaffold(
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+        topBar = { SmallTopAppBar(title = { Text("Checklist Contrôle") }) }
+    ) { padding ->
+        LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            item {
+                Button(
+                    onClick = {
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                            // Lancer caméra
+                        } else {
+                            showRationale = true
                         }
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(12.dp)
+                ) {
+                    Icon(Icons.Rounded.CameraAlt, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Scanner pièce")
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
+            items(points) { point ->
+                GlassCard(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Checkbox(
+                            checked = point.checked,
+                            onCheckedChange = { isChecked ->
+                                points = points.map { if (it.name == point.name) it.copy(checked = isChecked) else it }
+                            },
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Text(point.name, modifier = Modifier.padding(start = 8.dp))
                     }
                 }
             }
         }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        NeonButton(text = "Soumettre au Client", onClick = { onNavigateBack() }, modifier = Modifier.fillMaxWidth())
+
+        if (showRationale) {
+            AlertDialog(
+                onDismissRequest = { showRationale = false },
+                title = { Text("Permission requise") },
+                text = { Text("L'accès à la caméra est nécessaire pour scanner l'état des composants du véhicule.") },
+                confirmButton = {
+                    TextButton(onClick = { showRationale = false; cameraLauncher.launch(Manifest.permission.CAMERA) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Autoriser")
+                    }
+                },
+                icon = { Icon(Icons.Rounded.Warning, null) }
+            )
+        }
     }
 }
