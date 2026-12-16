@@ -1,0 +1,1 @@
+package com.mytok.app.data;import androidx.compose.runtime.Immutable;@Immutable data class ChecklistPoint(val id: String, val title: String, val status: String, val description: String)
