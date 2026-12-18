@@ -19,7 +19,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.mytok.app.ui.theme.*
 import com.mytok.app.ui.components.GlassCard
 import com.mytok.app.ui.components.NeonButton
 
@@ -57,11 +56,11 @@ fun DashboardScreen(navController: NavController) {
         Spacer(modifier = Modifier.height(16.dp))
         
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Modifier.weight(1f).then(Modifier).let {
-                NeonButton(text = "PLANNING", icon = Icons.Rounded.CalendarMonth, onClick = { navController.navigate("planning") }, color = Color(0xFF00FFF5))
+            Box(modifier = Modifier.weight(1f)) {
+                NeonButton(text = "PLANNING", onClick = { navController.navigate("planning") }, color = Color(0xFF00FFF5))
             }
-            Modifier.weight(1f).then(Modifier).let {
-                NeonButton(text = "CRÉER OR", icon = Icons.Rounded.Build, onClick = { navController.navigate("or_create") }, color = Color(0xFF9D00FF))
+            Box(modifier = Modifier.weight(1f)) {
+                NeonButton(text = "CRÉER OR", onClick = { navController.navigate("or") }, color = Color(0xFF9D00FF))
             }
         }
     }
@@ -71,8 +70,9 @@ fun DashboardScreen(navController: NavController) {
 fun KPICard(label: String, value: String, color: Color) {
     Box(modifier = Modifier.width(160.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFF0D0F1D)).padding(16.dp)) {
         Column {
-            Text(label, color = Color(0xFF8C9BB5), fontSize = 10.sp, textDecoration = null)
+            Text(label, color = Color(0xFF8C9BB5), fontSize = 10.sp)
             Text(value, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(modifier = Modifier.height(8.dp))
             Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(Brush.horizontalGradient(listOf(color, Color.Transparent))))
         }
     }
