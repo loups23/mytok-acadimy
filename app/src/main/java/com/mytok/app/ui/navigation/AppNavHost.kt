@@ -1,9 +1,5 @@
 package com.mytok.app.ui.navigation
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,36 +23,33 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.CarRental
-import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.CarCrash
 import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Handyman
-import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.FactCheck
+import androidx.compose.material.icons.rounded.MiscellaneousServices
 import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.PostAdd
 import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.TireRepair
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -64,7 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -76,380 +70,354 @@ import com.mytok.app.ui.screens.ChecklistScreen
 import com.mytok.app.ui.screens.ClientListScreen
 import com.mytok.app.ui.screens.DashboardScreen
 import com.mytok.app.ui.screens.DepannageSosScreen
+import com.mytok.app.ui.screens.GoogleAuthScreen
 import com.mytok.app.ui.screens.InvoiceScreen
 import com.mytok.app.ui.screens.LocationOccasionScreen
 import com.mytok.app.ui.screens.ORScreen
 import com.mytok.app.ui.screens.PneusScreen
 import com.mytok.app.ui.screens.ServicesScreen
+import com.mytok.app.ui.screens.WelcomeShowcaseScreen
+import kotlinx.coroutines.launch
 
-sealed class Screen(
-    val route: String,
-    val title: String,
-    val icon: ImageVector,
-    val category: String = "Général"
-) {
-    object Dashboard : Screen("dashboard", "Cockpit", Icons.Rounded.Dashboard, "Atelier")
-    object Atelier : Screen("atelier", "Planning", Icons.Rounded.Build, "Atelier")
-    object Clients : Screen("clients", "Clients", Icons.Rounded.People, "Atelier")
-    object OR : Screen("or", "Ordres R.", Icons.Rounded.ReceiptLong, "Atelier")
-    object Checklist : Screen("checklist", "Contrôles", Icons.Rounded.Checklist, "Atelier")
-    object Facture : Screen("facture", "Factures", Icons.Rounded.ReceiptLong, "Atelier")
-    object Pneus : Screen("pneus", "Pneus", Icons.Rounded.TireRepair, "Commerce")
-    object Services : Screen("services", "Forfaits", Icons.Rounded.Handyman, "Commerce")
-    object SosDepannage : Screen("sos_depannage", "SOS 24/7", Icons.Rounded.LocalShipping, "Assistance")
-    object Location : Screen("location", "Location", Icons.Rounded.CarRental, "Véhicules")
-    object Occasions : Screen("occasions", "Occasions", Icons.Rounded.DirectionsCar, "Véhicules")
+sealed class Screen(val route: String, val title: String, val icon: ImageVector?) {
+    object Welcome : Screen("welcome", "Vitrine", Icons.Rounded.Storefront)
+    object Auth : Screen("auth", "Connexion", Icons.Rounded.AccountCircle)
+    object Dashboard : Screen("dashboard", "Accueil", Icons.Rounded.Speed)
+    object Atelier : Screen("atelier", "Atelier", Icons.Rounded.Build)
+    object Clients : Screen("clients", "Clients", Icons.Rounded.People)
+    object Pneus : Screen("pneus", "Pneus", Icons.Rounded.TireRepair)
+    object Services : Screen("services", "Forfaits", Icons.Rounded.MiscellaneousServices)
+    object DepannageSos : Screen("depannage", "SOS 24/7", Icons.Rounded.CarCrash)
+    object LocationOccasion : Screen("location_occasion", "Véhicules", Icons.Rounded.DirectionsCar)
+    object OR : Screen("or_create", "Créer OR", Icons.Rounded.PostAdd)
+    object Checklist : Screen("checklist", "Checklist", Icons.Rounded.FactCheck)
+    object Invoice : Screen("invoice", "Facture", Icons.Rounded.ReceiptLong)
 }
-
-val navItems = listOf(
-    Screen.Dashboard,
-    Screen.Atelier,
-    Screen.Pneus,
-    Screen.Services,
-    Screen.SosDepannage,
-    Screen.Location,
-    Screen.Occasions,
-    Screen.Clients,
-    Screen.OR,
-    Screen.Checklist,
-    Screen.Facture
-)
 
 @Composable
 fun AppNavHost(
-    modifier: Modifier = Modifier,
-    viewModel: AppViewModel = viewModel()
+    innerPadding: PaddingValues = PaddingValues(0.dp),
+    navController: NavHostController = rememberNavController(),
+    appViewModel: AppViewModel = viewModel()
 ) {
-    val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route ?: Screen.Dashboard.route
-    var showDeleteAccountDialog by remember { mutableStateOf(false) }
-    var showGdprPrivacyDialog by remember { mutableStateOf(false) }
+    val currentRoute = navBackStackEntry?.destination?.route
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
-    val depannages by viewModel.demandesDepannage.collectAsState()
-    val pendingSosCount = depannages.count { it.statut == "EN_ATTENTE" || it.statut == "EN_ROUTE" }
+    val bottomNavItems = listOf(
+        Screen.Dashboard,
+        Screen.Atelier,
+        Screen.Clients,
+        Screen.Pneus,
+        Screen.Services,
+        Screen.DepannageSos,
+        Screen.LocationOccasion
+    )
 
-    BackHandler(enabled = currentRoute != Screen.Dashboard.route) {
-        navController.navigate(Screen.Dashboard.route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
+    val isAuthOrWelcome = currentRoute == Screen.Welcome.route || currentRoute == Screen.Auth.route
+    val showTopHeader = !isAuthOrWelcome
+    val showBottomBar = !isAuthOrWelcome
 
     Scaffold(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing),
         containerColor = Color(0xFF05050A),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            HeaderBar(
-                onDeleteAccountClick = { showDeleteAccountDialog = true },
-                onPrivacyClick = { showGdprPrivacyDialog = true }
-            )
+            if (showTopHeader) {
+                AppTopHeader(
+                    onLogoClick = {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.Dashboard.route) { inclusive = true }
+                        }
+                    },
+                    onAuthClick = {
+                        navController.navigate(Screen.Auth.route)
+                    }
+                )
+            }
         },
         bottomBar = {
-            CyberpunkBottomBar(
-                currentRoute = currentRoute,
-                pendingSosCount = pendingSosCount,
-                onNavigate = { route ->
-                    if (currentRoute != route) {
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+            if (showBottomBar) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color(0xFF070913))
+                        .border(1.dp, Color(0xFF00FFF5).copy(alpha = 0.15f))
+                ) {
+                    val navScrollState = rememberScrollState()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(navScrollState)
+                            .padding(vertical = 4.dp, horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        bottomNavItems.forEach { screen ->
+                            val isSelected = currentRoute == screen.route
+                            val activeBorderBrush = Brush.linearGradient(
+                                listOf(Color(0xFF00FFF5), Color(0xFF9D00FF))
+                            )
+                            
+                            Box(
+                                modifier = Modifier
+                                    .height(52.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(
+                                        if (isSelected) Color(0xFF00FFF5).copy(alpha = 0.12f)
+                                        else Color(0xFF0E101B)
+                                    )
+                                    .then(
+                                        if (isSelected) Modifier.border(1.dp, activeBorderBrush, RoundedCornerShape(12.dp))
+                                        else Modifier.border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
+                                    )
+                                    .clickable {
+                                        if (currentRoute != screen.route) {
+                                            navController.navigate(screen.route) {
+                                                popUpTo(Screen.Dashboard.route) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        }
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    screen.icon?.let {
+                                        Icon(
+                                            imageVector = it,
+                                            contentDescription = screen.title,
+                                            modifier = Modifier.size(20.dp),
+                                            tint = if (isSelected) Color(0xFF00FFF5) else Color(0xFF8B98B5)
+                                        )
+                                    }
+                                    Text(
+                                        text = screen.title,
+                                        fontSize = 12.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) Color(0xFF00FFF5) else Color(0xFF8B98B5)
+                                    )
+                                }
                             }
-                            launchSingleTop = true
-                            restoreState = true
                         }
                     }
                 }
-            )
+            }
         }
-    ) { innerPadding ->
+    ) { scaffoldPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Dashboard.route,
+            startDestination = Screen.Welcome.route,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(scaffoldPadding)
         ) {
+            composable(Screen.Welcome.route) {
+                WelcomeShowcaseScreen(
+                    onNavigateToAuth = {
+                        navController.navigate(Screen.Auth.route)
+                    },
+                    onOpenDirectVisitor = {
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.Welcome.route) { inclusive = false }
+                        }
+                    }
+                )
+            }
+
+            composable(Screen.Auth.route) {
+                GoogleAuthScreen(
+                    onAuthSuccess = { email, name ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Bienvenue $name ($email)")
+                        }
+                        navController.navigate(Screen.Dashboard.route) {
+                            popUpTo(Screen.Welcome.route) { inclusive = true }
+                        }
+                    },
+                    onBackToWelcome = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+
             composable(Screen.Dashboard.route) {
                 DashboardScreen(
-                    viewModel = viewModel,
+                    viewModel = appViewModel,
+                    onNavigateToOR = { navController.navigate(Screen.OR.route) },
+                    onNavigateToClients = { navController.navigate(Screen.Clients.route) },
+                    onNavigateToAtelier = { navController.navigate(Screen.Atelier.route) },
+                    onNavigateToPneus = { navController.navigate(Screen.Pneus.route) },
+                    onNavigateToServices = { navController.navigate(Screen.Services.route) },
+                    onNavigateToDepannage = { navController.navigate(Screen.DepannageSos.route) },
+                    onNavigateToLocation = { navController.navigate(Screen.LocationOccasion.route) }
+                )
+            }
+
+            composable(Screen.Atelier.route) {
+                AtelierScreen(
+                    viewModel = appViewModel,
                     onNavigateToOR = { navController.navigate(Screen.OR.route) },
                     onNavigateToChecklist = { navController.navigate(Screen.Checklist.route) },
-                    onNavigateToPneus = { navController.navigate(Screen.Pneus.route) },
-                    onNavigateToSos = { navController.navigate(Screen.SosDepannage.route) },
-                    onNavigateToServices = { navController.navigate(Screen.Services.route) },
-                    onNavigateToPlanning = { navController.navigate(Screen.Atelier.route) }
+                    onNavigateToInvoice = { navController.navigate(Screen.Invoice.route) }
                 )
             }
-            composable(Screen.Atelier.route) {
-                AtelierScreen(viewModel = viewModel)
-            }
+
             composable(Screen.Clients.route) {
                 ClientListScreen(
-                    viewModel = viewModel,
-                    onClientClick = { navController.navigate(Screen.OR.route) }
+                    viewModel = appViewModel,
+                    onSelectClient = { client ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Client sélectionné : ${client.nom}")
+                        }
+                    }
                 )
             }
+
+            composable(Screen.Pneus.route) {
+                PneusScreen(
+                    onSelectPneu = { pneu ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Pneu ajouté au devis : ${pneu.marque} ${pneu.dimension}")
+                        }
+                    }
+                )
+            }
+
+            composable(Screen.Services.route) {
+                ServicesScreen(
+                    onBookService = { service ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Réservation forfait : ${service.titre}")
+                        }
+                    }
+                )
+            }
+
+            composable(Screen.DepannageSos.route) {
+                DepannageSosScreen(
+                    onRequestIntervention = { type, coords ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Assistance dépannage en route : $type")
+                        }
+                    }
+                )
+            }
+
+            composable(Screen.LocationOccasion.route) {
+                LocationOccasionScreen(
+                    onReserveVehicule = { vehicule ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Option posée sur : ${vehicule.titre}")
+                        }
+                    },
+                    onContactVendeur = { vehicule ->
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar("Contact commercial ouvert pour : ${vehicule.titre}")
+                        }
+                    }
+                )
+            }
+
             composable(Screen.OR.route) {
                 ORScreen(
-                    viewModel = viewModel,
-                    onNavigateToFacture = { navController.navigate(Screen.Facture.route) }
+                    viewModel = appViewModel,
+                    onBack = { navController.popBackStack() },
+                    onSaved = { navController.navigate(Screen.Atelier.route) }
                 )
             }
+
             composable(Screen.Checklist.route) {
-                ChecklistScreen(viewModel = viewModel)
-            }
-            composable(Screen.Facture.route) {
-                InvoiceScreen(viewModel = viewModel)
-            }
-            composable(Screen.Pneus.route) {
-                PneusScreen(viewModel = viewModel)
-            }
-            composable(Screen.Services.route) {
-                ServicesScreen(viewModel = viewModel)
-            }
-            composable(Screen.SosDepannage.route) {
-                DepannageSosScreen(viewModel = viewModel)
-            }
-            composable(Screen.Location.route) {
-                LocationOccasionScreen(
-                    viewModel = viewModel,
-                    initialTab = 0
+                ChecklistScreen(
+                    viewModel = appViewModel,
+                    onBack = { navController.popBackStack() }
                 )
             }
-            composable(Screen.Occasions.route) {
-                LocationOccasionScreen(
-                    viewModel = viewModel,
-                    initialTab = 1
+
+            composable(Screen.Invoice.route) {
+                InvoiceScreen(
+                    viewModel = appViewModel,
+                    onBack = { navController.popBackStack() }
                 )
             }
         }
-    }
-
-    if (showDeleteAccountDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteAccountDialog = false },
-            containerColor = Color(0xFF0E101B),
-            titleContentColor = Color(0xFFFF3366),
-            textContentColor = Color(0xFFF0F4FC),
-            title = { Text("Supprimer mon compte ?", fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    "Conformément au RGPD et aux exigences Google Play / App Store, " +
-                    "cette action effacera irrévocablement vos identifiants, vos ordres de réparation " +
-                    "en cache local et vos clés d'accès atelier. Les données fiscales légales de facturation " +
-                    "restent archivées selon le code du commerce."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteAccountDialog = false
-                    }
-                ) {
-                    Text("Confirmer la suppression", color = Color(0xFFFF3366), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteAccountDialog = false }) {
-                    Text("Annuler", color = Color(0xFF00FFF5))
-                }
-            }
-        )
-    }
-
-    if (showGdprPrivacyDialog) {
-        AlertDialog(
-            onDismissRequest = { showGdprPrivacyDialog = false },
-            containerColor = Color(0xFF0E101B),
-            titleContentColor = Color(0xFF00FFF5),
-            textContentColor = Color(0xFF8B98B5),
-            title = { Text("Protection des données & RGPD", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("DMS Atelier Pro applique le standard européen de protection des données (RGPD).", color = Color.White)
-                    Text("• Données véhicules (VIN, immat) strictement réservées au carnet d'entretien.")
-                    Text("• Aucune vente ou partage public des historiques d'ordres de réparation.")
-                    Text("• Téléphone de secours SOS 24/7 uniquement utilisé pendant l'assistance.")
-                    Text("Contact DPO : privacy@mytok-garage.com")
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showGdprPrivacyDialog = false }) {
-                    Text("Fermer", color = Color(0xFF00FFF5), fontWeight = FontWeight.Bold)
-                }
-            }
-        )
     }
 }
 
 @Composable
-private fun HeaderBar(
-    onDeleteAccountClick: () -> Unit,
-    onPrivacyClick: () -> Unit
+private fun AppTopHeader(
+    onLogoClick: () -> Unit,
+    onAuthClick: () -> Unit
 ) {
-    Surface(
-        color = Color(0xDE05050A),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(64.dp)
-            .border(1.dp, Brush.horizontalGradient(listOf(Color(0x5500FFF5), Color(0x33FF00FF), Color(0x1100FFF5))))
+            .background(Color(0xFF05050A))
+            .border(1.dp, Color(0xFF00FFF5).copy(alpha = 0.2f))
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { onLogoClick() }
+                .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            justifyContent = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                AsyncImage(
-                    model = "https://base44.app/api/apps/6a73dafbd70e4f1d49e770b7/files/mp/public/6a73dafbd70e4f1d49e770b7/815f38b222d3e4b535b7ede1d5fcf891_icon.png",
-                    contentDescription = "Logo Garage DMS Pro",
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .border(1.dp, Color(0xFF00FFF5), RoundedCornerShape(10.dp))
-                        .shadow(8.dp, RoundedCornerShape(10.dp), spotColor = Color(0xFF00FFF5)),
-                    contentScale = ContentScale.Crop
+            AsyncImage(
+                model = "https://base44.app/api/apps/6a73dafbd70e4f1d49e770b7/files/mp/public/6a73dafbd70e4f1d49e770b7/815f38b222d3e4b535b7ede1d5fcf891_icon.png",
+                contentDescription = "Garage MyTok Logo",
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, Color(0xFF00FFF5), RoundedCornerShape(10.dp)),
+                contentScale = ContentScale.Crop
+            )
+            Column {
+                Text(
+                    text = "MYTOK GARAGE",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.sp
                 )
-                Column {
-                    Text(
-                        text = "DMS ATELIER PRO",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = 1.sp,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "PNEUS • SERVICES • SOS 24/7",
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp,
-                        color = Color(0xFFFF00FF)
-                    )
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconButton(
-                    onClick = onPrivacyClick,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Checklist,
-                        contentDescription = "RGPD & Mentions",
-                        tint = Color(0xFF8B98B5)
-                    )
-                }
-                IconButton(
-                    onClick = onDeleteAccountClick,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFFF3366))
-                    )
-                }
+                Text(
+                    text = "DMS EXPERT 2026",
+                    color = Color(0xFFFF00FF),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp
+                )
             }
         }
-    }
-}
 
-@Composable
-private fun CyberpunkBottomBar(
-    currentRoute: String,
-    pendingSosCount: Int,
-    onNavigate: (String) -> Unit
-) {
-    Surface(
-        color = Color(0xF0080B14),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(72.dp)
-            .border(1.dp, Color(0x3300FFF5))
-    ) {
-        val scrollState = rememberScrollState()
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .horizontalScroll(scrollState)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF0E101B))
+                .border(1.dp, Color(0xFF00FFF5).copy(alpha = 0.4f), CircleShape)
+                .clickable { onAuthClick() },
+            contentAlignment = Alignment.Center
         ) {
-            navItems.forEach { item ->
-                val selected = currentRoute == item.route
-                val activeBrush = Brush.verticalGradient(
-                    listOf(Color(0xFF00FFF5).copy(alpha = 0.25f), Color.Transparent)
-                )
-
-                Box(
-                    modifier = Modifier
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) activeBrush else Color.Transparent)
-                        .border(
-                            width = if (selected) 1.dp else 0.dp,
-                            color = if (selected) Color(0xFF00FFF5) else Color.Transparent,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clickable { onNavigate(item.route) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        if (item.route == Screen.SosDepannage.route && pendingSosCount > 0) {
-                            BadgedBox(
-                                badge = {
-                                    Badge(
-                                        containerColor = Color(0xFFFF3366),
-                                        contentColor = Color.White
-                                    ) {
-                                        Text(text = pendingSosCount.toString(), fontSize = 10.sp)
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.title,
-                                    tint = if (selected) Color(0xFF00FFF5) else Color(0xFF8B98B5),
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        } else {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.title,
-                                tint = if (selected) Color(0xFF00FFF5) else Color(0xFF8B98B5),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        Text(
-                            text = item.title,
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selected) Color(0xFF00FFF5) else Color(0xFF8B98B5)
-                        )
-                    }
-                }
-            }
+            Icon(
+                imageVector = Icons.Rounded.AccountCircle,
+                contentDescription = "Profil / Connexion",
+                tint = Color(0xFF00FFF5),
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
